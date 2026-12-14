@@ -53,6 +53,11 @@ def tampilkan_header():
     st.caption(
         "Project Akhir Arsitektur dan Organisasi Komputer | Komputer Machine Learning"
     )
+    st.markdown(
+        "Platform analitik interaktif untuk membedah arsitektur komputasi Machine Learning, "
+        "memetakan jalur interkoneksi I/O, mendeteksi potensi bottleneck secara presisi, "
+        "dan merancang rekomendasi konfigurasi hardware optimal sesuai anggaran."
+    )
     st.info(
         "Seluruh angka performa, spesifikasi contoh dan harga adalah data simulasi, bukan monitoring langsung."
     )
