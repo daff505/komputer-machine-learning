@@ -1,4 +1,5 @@
 import streamlit as st
+import streamlit.components.v1 as components
 
 st.set_page_config(layout="wide", page_title="ARKOM ANALYZER")
 
@@ -64,8 +65,10 @@ def tampilkan_header():
 
 
 def tampilkan_footer(nama, nim):
+    nama_tampil = nama.strip() if nama.strip() else "Mahasiswa"
+    nim_tampil = nim.strip() if nim.strip() else "-"
     st.markdown("---")
-    st.caption(f"Developed by {nama} ({nim}) | Python & Streamlit")
+    st.caption(f"Developed by {nama_tampil} ({nim_tampil}) | Python & Streamlit")
 
 
 def daftar_alternatif(anggaran):
@@ -125,39 +128,55 @@ def tampilkan_status_bottleneck(cpu, ram, storage, gpu):
     ada_masalah = False
     if ram > 85:
         st.error(
-            "Bottleneck pada RAM: kapasitas memori tidak cukup untuk batch/dataset."
+            "Bottleneck pada RAM: kapasitas memori tidak cukup untuk batch/dataset Machine Learning."
         )
         ada_masalah = True
     if gpu > 85:
         st.warning(
-            "GPU menjadi bottleneck: pertimbangkan upgrade GPU/VRAM."
+            "GPU menjadi bottleneck pada komputasi tensor: pertimbangkan upgrade GPU/VRAM."
         )
         ada_masalah = True
     if cpu > 85:
-        st.warning("CPU bottleneck pada preprocessing/data loading.")
+        st.warning(
+            "CPU bottleneck pada preprocessing/data loading dataset."
+        )
         ada_masalah = True
     if storage > 85:
-        st.warning("Storage I/O bottleneck.")
+        st.warning(
+            "Storage I/O bottleneck saat membaca dataset besar atau menyimpan checkpoint model."
+        )
         ada_masalah = True
 
     if not ada_masalah:
         if cpu < 70 and ram < 70 and storage < 70 and gpu < 70:
-            st.success("Tidak ada bottleneck signifikan.")
+            st.success(
+                "Tidak ada bottleneck signifikan pada workload Komputer Machine Learning."
+            )
         else:
             st.info(
-                "Beban komponen berada pada kategori menengah (70%-85%). Pantau penggunaan saat workload meningkat."
+                "Beban komponen berada pada kategori menengah (70%-85%). Pantau penggunaan saat ukuran batch atau model meningkat."
             )
 
 
-def halaman_dashboard(nama, nim, kelas, cpu, ram, storage, gpu):
-    st.markdown(f"**{nama} | {nim}**")
-    st.caption(f"Kelas: {kelas}")
+def halaman_dashboard(
+    nama, nim, kelas, anggota, cpu, ram, storage, gpu, anggaran, workload_pilih
+):
+    nama_tampil = nama.strip() if nama.strip() else "Belum diisi"
+    nim_tampil = nim.strip() if nim.strip() else "-"
+    kelas_tampil = kelas.strip() if kelas.strip() else "-"
+    anggota_tampil = anggota.strip() if anggota.strip() else "-"
+
+    st.markdown(f"**{nama_tampil} | {nim_tampil}**")
+    st.caption(
+        f"Kelas: {kelas_tampil} | Anggota kelompok: {anggota_tampil} | "
+        f"Workload: {workload_pilih} | Anggaran: {format_rupiah(anggaran)}"
+    )
 
     komponen = [
-        ("CPU", cpu),
-        ("RAM", ram),
-        ("Storage", storage),
-        ("GPU", gpu),
+        ("CPU (Preprocessing)", cpu),
+        ("RAM (Dataset & Batch)", ram),
+        ("Storage NVMe", storage),
+        ("GPU (Training/Inference)", gpu),
     ]
     kolom = st.columns(4)
     for idx, (label, nilai) in enumerate(komponen):
@@ -194,6 +213,7 @@ def halaman_kebutuhan_sistem(anggaran, pengguna, ram_min, storage_min, workload_
         {"Parameter": "RAM minimum", "Keterangan": f"{ram_min} GB"},
         {"Parameter": "Storage minimum", "Keterangan": f"{storage_min} GB"},
         {"Parameter": "Core minimum", "Keterangan": "8 Core"},
+        {"Parameter": "GPU VRAM minimum", "Keterangan": "12 GB GDDR6X"},
     ]
     st.table(buat_tabel_dict(baris))
 
@@ -235,14 +255,13 @@ def halaman_spesifikasi_hardware():
 def halaman_io_interconnection():
     st.subheader("Hubungan antar komponen")
     diagram_html = """
-    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:18px;margin-bottom:16px;">
-      <svg viewBox="0 0 760 270" width="100%" style="max-width:760px;display:block;margin:auto;font-family:sans-serif;">
+    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px;font-family:sans-serif;">
+      <svg viewBox="0 0 760 270" width="100%" style="max-width:760px;display:block;margin:auto;">
         <defs>
           <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
             <path d="M0,0 L6,3 L0,6 Z" fill="#475569"/>
           </marker>
         </defs>
-        <!-- Garis koneksi -->
         <line x1="380" y1="58" x2="155" y2="120" stroke="#2563eb" stroke-width="2.2" marker-end="url(#arrow)"/>
         <line x1="380" y1="58" x2="380" y2="120" stroke="#0284c7" stroke-width="2.2" marker-end="url(#arrow)"/>
         <line x1="380" y1="58" x2="585" y2="120" stroke="#0f766e" stroke-width="2.2" marker-end="url(#arrow)"/>
@@ -250,49 +269,41 @@ def halaman_io_interconnection():
         <line x1="585" y1="168" x2="585" y2="215" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)"/>
         <line x1="585" y1="168" x2="700" y2="215" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)"/>
 
-        <!-- Label bus -->
-        <text x="225" y="82" font-size="11" fill="#1e40af" font-weight="600">Memory Bus</text>
-        <text x="390" y="95" font-size="11" fill="#0369a1" font-weight="600">PCIe x16</text>
+        <text x="210" y="82" font-size="11" fill="#1e40af" font-weight="600">Memory Bus</text>
+        <text x="390" y="95" font-size="11" fill="#0369a1" font-weight="600">PCIe x16 / x4</text>
         <text x="495" y="82" font-size="11" fill="#0f766e" font-weight="600">PCIe / DMI</text>
 
-        <!-- CPU -->
         <rect x="310" y="12" width="140" height="46" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
         <text x="380" y="40" text-anchor="middle" font-size="13" font-weight="700" fill="#1e3a8a">CPU</text>
 
-        <!-- RAM -->
         <rect x="75" y="120" width="160" height="46" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
         <text x="155" y="148" text-anchor="middle" font-size="13" font-weight="600" fill="#1e40af">RAM (DDR5)</text>
 
-        <!-- GPU & NVMe -->
         <rect x="295" y="120" width="170" height="46" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>
         <text x="380" y="148" text-anchor="middle" font-size="13" font-weight="600" fill="#0c4a6e">GPU / SSD NVMe</text>
 
-        <!-- Chipset -->
         <rect x="515" y="120" width="140" height="46" rx="8" fill="#ccfbf1" stroke="#0f766e" stroke-width="1.5"/>
         <text x="585" y="148" text-anchor="middle" font-size="13" font-weight="600" fill="#134e4a">Chipset</text>
 
-        <!-- SATA -->
         <rect x="355" y="215" width="130" height="40" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
         <text x="420" y="240" text-anchor="middle" font-size="12" font-weight="600" fill="#334155">SATA</text>
 
-        <!-- USB -->
         <rect x="520" y="215" width="130" height="40" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
         <text x="585" y="240" text-anchor="middle" font-size="12" font-weight="600" fill="#334155">USB</text>
 
-        <!-- Ethernet -->
         <rect x="665" y="215" width="85" height="40" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
         <text x="707" y="240" text-anchor="middle" font-size="12" font-weight="600" fill="#334155">Ethernet</text>
       </svg>
     </div>
     """
-    st.markdown(diagram_html, unsafe_allow_html=True)
+    components.html(diagram_html, height=295)
 
     baris = [
-        {"Interconnection": "Memory Bus", "Fungsi": "CPU - RAM"},
+        {"Interconnection": "Memory Bus", "Fungsi": "CPU - RAM (transfer batch dataset)"},
         {"Interconnection": "PCIe", "Fungsi": "GPU / NVMe / Akselerator"},
-        {"Interconnection": "SATA", "Fungsi": "HDD / SSD SATA"},
+        {"Interconnection": "SATA", "Fungsi": "HDD / SSD SATA (arsip dataset)"},
         {"Interconnection": "USB", "Fungsi": "Perangkat eksternal"},
-        {"Interconnection": "Ethernet", "Fungsi": "Koneksi jaringan"},
+        {"Interconnection": "Ethernet", "Fungsi": "Koneksi jaringan & dataset server"},
     ]
     st.table(buat_tabel_dict(baris))
     st.write(
@@ -355,7 +366,7 @@ def halaman_analisis_performa(cpu, ram, storage, gpu):
 
     rata_rata = (cpu + ram + storage + gpu) / 4
     st.info(
-        f"Rata-rata utilisasi hardware saat ini adalah {rata_rata:.1f}%. "
+        f"Rata-rata utilisasi hardware untuk beban kerja Machine Learning saat ini adalah {rata_rata:.1f}%. "
         f"Komponen dengan beban tertinggi: {max(komponen, key=lambda x: x[1])[0]}."
     )
 
@@ -396,7 +407,9 @@ def halaman_bottleneck(cpu, ram, storage, gpu):
         ):
             st.write(f"- **{nama_k} ({nilai_k}%)**: {saran}")
     else:
-        st.write("- Seluruh komponen berada di bawah 70%; konfigurasi saat ini memadai.")
+        st.write(
+            "- Seluruh komponen berada di bawah 70%; konfigurasi Komputer Machine Learning saat ini memadai."
+        )
 
 
 def halaman_alternatif_arsitektur(anggaran):
@@ -428,20 +441,34 @@ def halaman_alternatif_arsitektur(anggaran):
         )
 
 
-def halaman_rekomendasi(anggaran, cpu, ram, storage, gpu):
+def halaman_rekomendasi(anggaran, ram_min, storage_min, cpu, ram, storage, gpu):
     st.subheader("Rekomendasi Solusi")
     tampilkan_status_bottleneck(cpu, ram, storage, gpu)
 
     data = daftar_alternatif(anggaran)
-    sesuai = [item for item in data if item["_harga"] <= anggaran]
+    sesuai_anggaran = [item for item in data if item["_harga"] <= anggaran]
+    sesuai_kebutuhan = [
+        item
+        for item in sesuai_anggaran
+        if item["RAM (GB)"] >= ram_min and item["SSD (GB)"] >= storage_min
+    ]
 
-    if sesuai:
-        terbaik = sesuai[-1]
+    if sesuai_kebutuhan:
+        terbaik = sesuai_kebutuhan[-1]
         sisa = anggaran - terbaik["_harga"]
         st.success(
-            f"Konfigurasi terpilih: **{terbaik['Nama']}** ({terbaik['CPU']}, "
+            f"Konfigurasi Komputer Machine Learning terpilih: **{terbaik['Nama']}** ({terbaik['CPU']}, "
             f"RAM {terbaik['RAM (GB)']} GB, SSD {terbaik['SSD (GB)']} GB, {terbaik['GPU']}) "
-            f"dengan harga {terbaik['Harga']} (sisa anggaran {format_rupiah(sisa)})."
+            f"dengan harga {terbaik['Harga']} (sisa anggaran {format_rupiah(sisa)}). "
+            f"Memenuhi kebutuhan minimum RAM {ram_min} GB dan storage {storage_min} GB."
+        )
+    elif sesuai_anggaran:
+        terbaik = sesuai_anggaran[-1]
+        sisa = anggaran - terbaik["_harga"]
+        st.warning(
+            f"Konfigurasi yang masuk anggaran adalah **{terbaik['Nama']}** ({terbaik['Harga']}, "
+            f"sisa anggaran {format_rupiah(sisa)}), namun kapasitas RAM ({terbaik['RAM (GB)']} GB) "
+            f"atau SSD ({terbaik['SSD (GB)']} GB) belum memenuhi kebutuhan minimum ({ram_min} GB RAM / {storage_min} GB storage)."
         )
     else:
         terbaik = data[0]
@@ -452,7 +479,7 @@ def halaman_rekomendasi(anggaran, cpu, ram, storage, gpu):
         )
 
     st.info(
-        "Prioritas upgrade yang disarankan untuk beban kerja Machine Learning: "
+        "Prioritas upgrade yang disarankan untuk beban kerja Komputer Machine Learning: "
         "RAM -> GPU -> Storage NVMe -> CPU."
     )
 
@@ -462,9 +489,15 @@ def main():
 
     st.sidebar.title("ARKOM ANALYZER")
     st.sidebar.subheader("Identitas mahasiswa")
-    nama = st.sidebar.text_input("Nama", value="OKTA IRAWATI")
-    nim = st.sidebar.text_input("NIM", value="0428109401")
-    kelas = st.sidebar.text_input("Kelas", value="DOSEN")
+    nama = st.sidebar.text_input("Nama", value="", placeholder="Masukkan Nama")
+    nim = st.sidebar.text_input("NIM", value="", placeholder="Masukkan NIM")
+    kelas = st.sidebar.text_input("Kelas", value="", placeholder="Masukkan Kelas")
+    anggota = st.sidebar.text_area(
+        "Anggota kelompok",
+        value="",
+        placeholder="Masukkan nama anggota kelompok",
+        height=70,
+    )
     st.sidebar.caption("Teknik Informatika S-1 | Universitas Pamulang")
 
     menu = st.sidebar.radio(
@@ -519,7 +552,9 @@ def main():
     tampilkan_header()
 
     if menu == "Dashboard":
-        halaman_dashboard(nama, nim, kelas, cpu, ram, storage, gpu)
+        halaman_dashboard(
+            nama, nim, kelas, anggota, cpu, ram, storage, gpu, anggaran, workload_pilih
+        )
     elif menu == "Kebutuhan Sistem":
         halaman_kebutuhan_sistem(
             anggaran, pengguna, ram_min, storage_min, workload_pilih
@@ -535,7 +570,7 @@ def main():
     elif menu == "Alternatif Arsitektur":
         halaman_alternatif_arsitektur(anggaran)
     elif menu == "Rekomendasi":
-        halaman_rekomendasi(anggaran, cpu, ram, storage, gpu)
+        halaman_rekomendasi(anggaran, ram_min, storage_min, cpu, ram, storage, gpu)
 
     tampilkan_footer(nama, nim)
 
