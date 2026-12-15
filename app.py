@@ -1,7 +1,11 @@
 import streamlit as st
 import streamlit.components.v1 as components
 
-st.set_page_config(layout="wide", page_title="ARKOM ANALYZER")
+st.set_page_config(
+    layout="wide",
+    page_title="Computer Architecture ANALYZER",
+    page_icon="🖥️",
+)
 
 
 def format_rupiah(nominal):
@@ -50,7 +54,7 @@ def inisialisasi_state():
 
 
 def tampilkan_header():
-    st.title("Computer Architecture Analyzer")
+    st.title("🖥️ Computer Architecture ANALYZER")
     st.caption(
         "Project Akhir Arsitektur dan Organisasi Komputer | Komputer Machine Learning"
     )
@@ -487,7 +491,7 @@ def halaman_rekomendasi(anggaran, ram_min, storage_min, cpu, ram, storage, gpu):
 def main():
     inisialisasi_state()
 
-    st.sidebar.title("ARKOM ANALYZER")
+    st.sidebar.title("🖥️ Computer Architecture ANALYZER")
     st.sidebar.subheader("Identitas mahasiswa")
     nama = st.sidebar.text_input("Nama", value="", placeholder="Masukkan Nama")
     nim = st.sidebar.text_input("NIM", value="", placeholder="Masukkan NIM")
